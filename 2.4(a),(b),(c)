@@ -1,0 +1,303 @@
+import java.sql.*;
+import java.util.*;
+
+// -------------------------------------------------------------
+// Combined JDBC + CRUD + MVC Program
+// -------------------------------------------------------------
+public class JDBCCombinedProgram {
+
+    // ---------- JDBC Database Configuration ----------
+    static final String URL = "jdbc:mysql://localhost:3306/bytexl_db"; // Change database name
+    static final String USER = "root";   // Change username if needed
+    static final String PASS = "root";   // Change password if needed
+
+    // =============================================================
+    // PART (a): Connecting to MySQL and Fetching Data from a Table
+    // =============================================================
+    public static void fetchDataDemo() {
+        System.out.println("\n--- Part (a): Connecting to MySQL and Fetching Data ---");
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS);
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM employees")) { // Change table name if needed
+
+            System.out.println("Connected Successfully!");
+            System.out.println("Employee Table Data:");
+            System.out.println("--------------------------------------");
+            while (rs.next()) {
+                System.out.println("ID: " + rs.getInt("id") +
+                        ", Name: " + rs.getString("name") +
+                        ", Salary: " + rs.getDouble("salary"));
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        }
+    }
+
+    // =============================================================
+    // PART (b): CRUD Operations on Product Table Using JDBC
+    // =============================================================
+    public static void productCRUDOperations() {
+        System.out.println("\n--- Part (b): CRUD Operations on Product Table ---");
+        Scanner sc = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+            int choice;
+            do {
+                System.out.println("\nProduct CRUD Menu:");
+                System.out.println("1. Insert Product");
+                System.out.println("2. View Products");
+                System.out.println("3. Update Product");
+                System.out.println("4. Delete Product");
+                System.out.println("5. Exit to Main Menu");
+                System.out.print("Enter choice: ");
+                choice = sc.nextInt();
+
+                switch (choice) {
+                    case 1:
+                        System.out.print("Enter Product ID: ");
+                        int pid = sc.nextInt();
+                        sc.nextLine();
+                        System.out.print("Enter Product Name: ");
+                        String pname = sc.nextLine();
+                        System.out.print("Enter Product Price: ");
+                        double pprice = sc.nextDouble();
+
+                        String insertSQL = "INSERT INTO products VALUES (?, ?, ?)";
+                        PreparedStatement psInsert = con.prepareStatement(insertSQL);
+                        psInsert.setInt(1, pid);
+                        psInsert.setString(2, pname);
+                        psInsert.setDouble(3, pprice);
+                        psInsert.executeUpdate();
+                        System.out.println("Product inserted successfully!");
+                        break;
+
+                    case 2:
+                        String selectSQL = "SELECT * FROM products";
+                        Statement st = con.createStatement();
+                        ResultSet rs = st.executeQuery(selectSQL);
+                        System.out.println("\n--- Product List ---");
+                        while (rs.next()) {
+                            System.out.println("ID: " + rs.getInt(1) +
+                                    ", Name: " + rs.getString(2) +
+                                    ", Price: " + rs.getDouble(3));
+                        }
+                        break;
+
+                    case 3:
+                        System.out.print("Enter Product ID to Update: ");
+                        int uid = sc.nextInt();
+                        System.out.print("Enter New Price: ");
+                        double newPrice = sc.nextDouble();
+                        String updateSQL = "UPDATE products SET price = ? WHERE id = ?";
+                        PreparedStatement psUpdate = con.prepareStatement(updateSQL);
+                        psUpdate.setDouble(1, newPrice);
+                        psUpdate.setInt(2, uid);
+                        psUpdate.executeUpdate();
+                        System.out.println("Product updated successfully!");
+                        break;
+
+                    case 4:
+                        System.out.print("Enter Product ID to Delete: ");
+                        int did = sc.nextInt();
+                        String deleteSQL = "DELETE FROM products WHERE id = ?";
+                        PreparedStatement psDelete = con.prepareStatement(deleteSQL);
+                        psDelete.setInt(1, did);
+                        psDelete.executeUpdate();
+                        System.out.println("Product deleted successfully!");
+                        break;
+
+                    case 5:
+                        System.out.println("Returning to Main Menu...");
+                        break;
+
+                    default:
+                        System.out.println("Invalid choice!");
+                }
+            } while (choice != 5);
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        }
+    }
+
+    // =============================================================
+    // PART (c): Student Management Application Using JDBC + MVC
+    // =============================================================
+
+    // --- MODEL ---
+    static class Student {
+        int id;
+        String name;
+        double marks;
+
+        public Student(int id, String name, double marks) {
+            this.id = id;
+            this.name = name;
+            this.marks = marks;
+        }
+    }
+
+    // --- DAO (Data Access Object) ---
+    static class StudentDAO {
+        public void insert(Student s) throws SQLException {
+            try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+                String sql = "INSERT INTO students VALUES (?, ?, ?)";
+                PreparedStatement ps = con.prepareStatement(sql);
+                ps.setInt(1, s.id);
+                ps.setString(2, s.name);
+                ps.setDouble(3, s.marks);
+                ps.executeUpdate();
+            }
+        }
+
+        public List<Student> getAll() throws SQLException {
+            List<Student> list = new ArrayList<>();
+            try (Connection con = DriverManager.getConnection(URL, USER, PASS);
+                 Statement st = con.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT * FROM students")) {
+                while (rs.next()) {
+                    list.add(new Student(rs.getInt(1), rs.getString(2), rs.getDouble(3)));
+                }
+            }
+            return list;
+        }
+
+        public void updateMarks(int id, double newMarks) throws SQLException {
+            try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+                String sql = "UPDATE students SET marks=? WHERE id=?";
+                PreparedStatement ps = con.prepareStatement(sql);
+                ps.setDouble(1, newMarks);
+                ps.setInt(2, id);
+                ps.executeUpdate();
+            }
+        }
+
+        public void delete(int id) throws SQLException {
+            try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+                String sql = "DELETE FROM students WHERE id=?";
+                PreparedStatement ps = con.prepareStatement(sql);
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    // --- VIEW ---
+    static class StudentView {
+        public void displayAll(List<Student> students) {
+            System.out.println("\n--- Student List ---");
+            for (Student s : students) {
+                System.out.println("ID: " + s.id + ", Name: " + s.name + ", Marks: " + s.marks);
+            }
+        }
+
+        public void showMessage(String message) {
+            System.out.println(message);
+        }
+    }
+
+    // --- CONTROLLER ---
+    static class StudentController {
+        private StudentDAO dao = new StudentDAO();
+        private StudentView view = new StudentView();
+        private Scanner sc = new Scanner(System.in);
+
+        public void run() {
+            int choice;
+            do {
+                System.out.println("\n--- Part (c): Student Management System (MVC + JDBC) ---");
+                System.out.println("1. Add Student");
+                System.out.println("2. View Students");
+                System.out.println("3. Update Student Marks");
+                System.out.println("4. Delete Student");
+                System.out.println("5. Exit to Main Menu");
+                System.out.print("Enter choice: ");
+                choice = sc.nextInt();
+                sc.nextLine();
+
+                try {
+                    switch (choice) {
+                        case 1:
+                            System.out.print("Enter ID: ");
+                            int id = sc.nextInt();
+                            sc.nextLine();
+                            System.out.print("Enter Name: ");
+                            String name = sc.nextLine();
+                            System.out.print("Enter Marks: ");
+                            double marks = sc.nextDouble();
+                            dao.insert(new Student(id, name, marks));
+                            view.showMessage("Student added successfully!");
+                            break;
+
+                        case 2:
+                            view.displayAll(dao.getAll());
+                            break;
+
+                        case 3:
+                            System.out.print("Enter Student ID to Update: ");
+                            int uid = sc.nextInt();
+                            System.out.print("Enter New Marks: ");
+                            double newMarks = sc.nextDouble();
+                            dao.updateMarks(uid, newMarks);
+                            view.showMessage("Student updated successfully!");
+                            break;
+
+                        case 4:
+                            System.out.print("Enter Student ID to Delete: ");
+                            int did = sc.nextInt();
+                            dao.delete(did);
+                            view.showMessage("Student deleted successfully!");
+                            break;
+
+                        case 5:
+                            view.showMessage("Returning to Main Menu...");
+                            break;
+
+                        default:
+                            view.showMessage("Invalid choice!");
+                    }
+                } catch (SQLException e) {
+                    view.showMessage("Database Error: " + e.getMessage());
+                }
+
+            } while (choice != 5);
+        }
+    }
+
+    // =============================================================
+    // MAIN MENU - Combine All Three Parts
+    // =============================================================
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int mainChoice;
+
+        do {
+            System.out.println("\n===== JDBC Combined Program Menu =====");
+            System.out.println("1. Connect to MySQL and Fetch Data");
+            System.out.println("2. CRUD Operations on Product Table");
+            System.out.println("3. Student Management System (MVC + JDBC)");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            mainChoice = sc.nextInt();
+
+            switch (mainChoice) {
+                case 1:
+                    fetchDataDemo();
+                    break;
+                case 2:
+                    productCRUDOperations();
+                    break;
+                case 3:
+                    StudentController controller = new StudentController();
+                    controller.run();
+                    break;
+                case 4:
+                    System.out.println("Exiting program... Goodbye!");
+                    break;
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        } while (mainChoice != 4);
+    }
+}
